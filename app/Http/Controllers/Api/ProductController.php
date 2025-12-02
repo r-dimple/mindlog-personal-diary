@@ -10,11 +10,16 @@ use Illuminate\Support\Facades\Validator;
 
 class ProductController extends Controller
 {
+    
+
    public function index()
     {
-        $products = Product::get();
+        // $products = Product::get();
+        $user = auth()->user();
+        $products = Product::where('user_id',$user->id)->get();
+
         if($products){
-            return ProductResource::collection($products);
+            return response()->json(["data"=>$products], 200);
         }
         else{
             return response()->json(['message'=>'no record available'],200);
@@ -37,6 +42,7 @@ class ProductController extends Controller
         }
 
         $product = Product::create([
+            //  'user_id' => auth()->id(),
              'title' => $request->title,
             'notes' => $request->notes,
             'date' => $request->date,
@@ -46,19 +52,34 @@ class ProductController extends Controller
 
         return response()->json([
             'message'=>'Product created Successfully !!',
-            'date'=>new ProductResource($product)
+            'data'=>new ProductResource($product)
         ],200);
     }
 
     // GET /api/products/{id}
     public function show(Product $product)
     {
+        // check ownership
+        if ($product->user_id !== auth()->id()) {
+            return response()->json([
+                'message' => 'Unauthorized'
+            ], 403);
+        }
+
         return new ProductResource($product);
     }
 
     // PUT /api/products/{id}
     public function update(Request $request, Product $product)
     {
+
+        // check ownership
+        if ($product->user_id !== auth()->id()) {
+            return response()->json([
+                'message' => 'Unauthorized'
+            ], 403);
+        }
+
          $validator = Validator::make($request->all(),[
             'title' => 'required|string|max:255',
             'notes' => 'nullable|string',
@@ -72,7 +93,7 @@ class ProductController extends Controller
         }
 
         $product->update([
-             'title' => $request->title,
+            'title' => $request->title,
             'notes' => $request->notes,
             'date' => $request->date,
         ]);
@@ -88,9 +109,18 @@ class ProductController extends Controller
     // DELETE /api/products/{id}
     public function destroy(Product $product)
     {
+        // check ownership
+        if ($product->user_id !== auth()->id()) {
+            return response()->json([
+                'message' => 'Unauthorized'
+            ], 403);
+        }
+
         $product->delete();
         return response()->json([
             'message'=>'Deleted Successfully !!',
         ],200);
     }
+
+
 }

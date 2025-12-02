@@ -165,4 +165,4 @@
             onclick="window.location.href='{{ route('products.create') }}'"></i></button>
 </body>
 
-</html>
+</html
